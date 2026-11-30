@@ -1,6 +1,16 @@
+import { vi } from 'vitest';
 import React from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { CartProvider, useCart } from '../context/CartContext';
+
+vi.mock('../context/ProductosContext', () => ({
+  useProductos: () => ({
+    productos: [{ id: 'LEG-001', codigo: 'LEG-001', nombre: 'Lego Millennium Falcon', categoria: 'Star Wars', precio: 169990, stock: 5, stockCritico: 3, imagen: 'https://example.org/image.png', imagenes: [] }],
+    cargando: false,
+    guardarProducto: vi.fn(), borrarProducto: vi.fn(), descontarStock: vi.fn(), recargar: vi.fn(),
+  }),
+}));
+
 
 describe('Pruebas en CartContext', () => {
   const wrapper = ({ children }) => <CartProvider>{children}</CartProvider>;

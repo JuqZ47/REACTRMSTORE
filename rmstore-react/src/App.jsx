@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 // Proveedores de Contexto
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { ProductosProvider } from './context/ProductosContext';
 
 // Layouts y Seguridad
 import PublicLayout from './components/common/PublicLayout';
@@ -35,6 +36,7 @@ import VendedorPOS from './pages/admin/VendedorPOS';
 function App() {
   return (
     <AuthProvider>
+      <ProductosProvider>
       <CartProvider>
         <Router>
           <Routes>
@@ -95,6 +97,7 @@ function App() {
           </Routes>
         </Router>
       </CartProvider>
+      </ProductosProvider>
     </AuthProvider>
   );
 }

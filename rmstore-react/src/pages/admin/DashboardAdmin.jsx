@@ -1,24 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { getProductosStorage, getUsuariosStorage } from '../../services/storageService';
+import { getUsuariosStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 import { useAuth } from '../../context/AuthContext';
 
 const DashboardAdmin = () => {
   const { sesion } = useAuth();
-  const [stats, setStats] = useState({ totalProds: 0, stockCritico: 0, totalUsers: 0 });
-
-  useEffect(() => {
-    const prods = getProductosStorage();
-    const users = getUsuariosStorage();
-
-    const criticos = prods.filter(p => Number(p.stock) <= (Number(p.stockCritico) || 3)).length;
-
-    setStats({
-      totalProds: prods.length,
-      stockCritico: criticos,
-      totalUsers: users.length
-    });
-  }, []);
+  const { productos } = useProductos();
+  const stats = {
+    totalProds: productos.length,
+    stockCritico: productos.filter(p => Number(p.stock) <= Number(p.stockCritico ?? 3)).length,
+    totalUsers: getUsuariosStorage().length,
+  };
 
   const userEmail = sesion?.usuario?.correo || sesion?.email || 'admin@duoc.cl';
 

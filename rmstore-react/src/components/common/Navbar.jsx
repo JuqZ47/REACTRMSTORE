@@ -30,7 +30,6 @@ const Navbar = () => {
     }
     handleCloseMenu();
     navigate('/');
-    window.location.reload();
   };
 
   const handleSelectCategoria = (cat) => {

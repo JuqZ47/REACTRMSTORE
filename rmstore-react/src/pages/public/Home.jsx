@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ProductCard from '../../components/store/ProductCard';
 import InspireCarousel from '../../components/store/InspireCarousel';
-import { getProductosStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 import { useCart } from '../../context/CartContext';
 
 const Home = () => {
-  const [productos, setProductos] = useState([]);
+  const { productos } = useProductos();
   const [pestanaActiva, setPestanaActiva] = useState('Novedades');
   const [spotlightActivo, setSpotlightActivo] = useState('ferrari');
   const [heroIndex, setHeroIndex] = useState(0);
@@ -14,11 +14,6 @@ const Home = () => {
   const { agregarAlCarrito } = useCart();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    getProductosStorage().then((datos) => {
-      if (datos) setProductos(datos);
-    });
-  }, []);
 
   // 1. DIAPOSITIVAS DEL HERO BANNER (Carrusel dinámico con videos de fondo)
   const heroSlides = [

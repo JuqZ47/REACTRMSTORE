@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { getProductosStorage, saveProductoStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 import { useAuth } from '../../context/AuthContext';
 
 const ProductoForm = () => {
   const { sesion } = useAuth();
+  const { productos, categorias: categoriasCatalogo = [], guardarProducto } = useProductos();
+  const [guardando, setGuardando] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('id');
@@ -16,40 +18,46 @@ const ProductoForm = () => {
     categoria: '',
     precio: '',
     stock: '',
+    stockCritico: 3,
     descripcion: '',
     imagen: ''
   });
 
   useEffect(() => {
     if (editId) {
-      const prods = getProductosStorage();
-      const p = prods.find((item) => (item.id || item.codigo) === editId);
+      const p = productos.find((item) => (item.id || item.codigo) === editId);
       if (p) {
         setFormData({
           id: p.id || p.codigo,
           nombre: p.nombre || '',
           categoria: p.categoria || '',
-          precio: p.precio || '',
-          stock: p.stock || '',
+          precio: p.precio ?? '',
+          stock: p.stock ?? '',
+          stockCritico: p.stockCritico ?? 3,
           descripcion: p.descripcion || '',
           imagen: (p.imagenes && p.imagenes[0]) || p.imagen || ''
         });
       }
     }
-  }, [editId]);
+  }, [editId, productos]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (
       !formData.id ||
       !formData.nombre ||
       !formData.categoria ||
-      !formData.precio ||
-      !formData.stock
+      formData.precio === '' ||
+      formData.stock === ''
     ) {
       alert('Por favor completa todos los campos requeridos.');
       return;
     }
+
+    const original = editId ? productos.find(p => p.id === editId) : null;
+    const imagen = formData.imagen.trim() || '/img/lego-default.png';
+    const galeria = original?.imagenes?.length && original.imagenes[0] === imagen
+      ? original.imagenes : [imagen];
 
     const productoGuardar = {
       id: formData.id.trim().toUpperCase(),
@@ -58,14 +66,22 @@ const ProductoForm = () => {
       categoria: formData.categoria,
       precio: Number(formData.precio),
       stock: Number(formData.stock),
+      stockCritico: Number(formData.stockCritico),
       descripcion: formData.descripcion.trim(),
-      imagen: formData.imagen.trim() || '/img/lego-default.png',
-      imagenes: [formData.imagen.trim() || '/img/lego-default.png']
+      imagen: original?.imagenes?.[0] === imagen ? (original.imagen || imagen) : imagen,
+      imagenes: galeria
     };
 
-    saveProductoStorage(productoGuardar);
-    alert(editId ? '¡Producto actualizado!' : '¡Producto creado exitosamente!');
-    navigate('/admin/productos');
+    setGuardando(true);
+    try {
+      await guardarProducto(productoGuardar, editId);
+      alert(editId ? '¡Producto actualizado en MySQL!' : '¡Producto creado en MySQL!');
+      navigate('/admin/productos');
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setGuardando(false);
+    }
   };
 
   const userEmail = sesion?.usuario?.correo || sesion?.email || 'admin@duoc.cl';
@@ -121,12 +137,7 @@ const ProductoForm = () => {
                     required
                   >
                     <option value="">-- Seleccionar --</option>
-                    <option value="Star Wars">Star Wars</option>
-                    <option value="Technic">Technic</option>
-                    <option value="Harry Potter">Harry Potter</option>
-                    <option value="City">City</option>
-                    <option value="Icons">Icons</option>
-                    <option value="Marvel">Marvel</option>
+                    {[...new Set(['Star Wars', 'Technic', 'Harry Potter', 'City', 'Icons', 'Marvel', ...categoriasCatalogo])].map(categoria => <option key={categoria} value={categoria}>{categoria}</option>)}
                   </select>
                 </div>
               </div>
@@ -169,6 +180,14 @@ const ProductoForm = () => {
               </div>
 
               <div className="mb-3">
+                <label className="form-label fw-semibold">Umbral de stock crítico *</label>
+                <input type="number" min="0" className="form-control"
+                  value={formData.stockCritico}
+                  onChange={(e) => setFormData({ ...formData, stockCritico: e.target.value })}
+                  required />
+              </div>
+
+              <div className="mb-3">
                 <label className="form-label fw-semibold">URL Imagen</label>
                 <input
                   type="text"
@@ -190,7 +209,7 @@ const ProductoForm = () => {
               </div>
 
               <div className="d-flex flex-column flex-sm-row gap-2 pt-2">
-                <button type="submit" className="btn btn-danger fw-bold flex-grow-1 py-2">
+                <button type="submit" disabled={guardando} className="btn btn-danger fw-bold flex-grow-1 py-2">
                   GUARDAR PRODUCTO
                 </button>
                 <Link to="/admin/productos" className="btn btn-outline-secondary fw-semibold py-2">

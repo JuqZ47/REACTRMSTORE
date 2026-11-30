@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import VendedorPOS from '../pages/admin/VendedorPOS';
 import { AuthProvider } from '../context/AuthContext';
-import * as storageService from '../services/storageService';
+
 
 // Mock de storageService
 vi.mock('../services/storageService', () => ({
@@ -12,6 +12,15 @@ vi.mock('../services/storageService', () => ({
   getUsuariosStorage: vi.fn(() => []),
   saveVentaStorage: vi.fn(),
   getCarritoStorage: vi.fn(() => []),
+}));
+
+
+vi.mock('../context/ProductosContext', () => ({
+  useProductos: () => ({
+    productos: [{ id: 'LEG-001', codigo: 'LEG-001', nombre: 'Lego Hogwarts Castle', categoria: 'Harry Potter', precio: 399990, stock: 5, stockCritico: 3, imagen: 'https://example.org/image.png', imagenes: [] }],
+    cargando: false,
+    guardarProducto: vi.fn(), borrarProducto: vi.fn(), descontarStock: vi.fn(), recargar: vi.fn(),
+  }),
 }));
 
 describe('Pruebas en el componente <VendedorPOS />', () => {
@@ -24,17 +33,7 @@ describe('Pruebas en el componente <VendedorPOS />', () => {
     vi.spyOn(window, 'alert').mockImplementation(() => {});
     vi.spyOn(window, 'print').mockImplementation(() => {});
 
-    // Productos de prueba para el POS
-    storageService.getProductosStorage.mockReturnValue([
-      {
-        id: 'LEG-001',
-        codigo: 'LEG-001',
-        nombre: 'Lego Hogwarts Castle',
-        precio: 399990,
-        stock: 5,
-        categoria: 'Harry Potter',
-      },
-    ]);
+
   });
 
   it('debe renderizar la interfaz del POS y mostrar los productos en la grilla', () => {

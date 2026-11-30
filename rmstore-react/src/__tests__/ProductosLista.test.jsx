@@ -4,12 +4,21 @@ import { BrowserRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import ProductosLista from '../pages/admin/ProductosLista';
 import { AuthProvider } from '../context/AuthContext';
-import * as storageService from '../services/storageService';
+
 
 vi.mock('../services/storageService', () => ({
   getProductosStorage: vi.fn(),
   deleteProductoStorage: vi.fn(),
   getUsuariosStorage: vi.fn(() => []),
+}));
+
+
+vi.mock('../context/ProductosContext', () => ({
+  useProductos: () => ({
+    productos: [{ id: 'LEG-001', codigo: 'LEG-001', nombre: 'Lego Millennium Falcon', categoria: 'Star Wars', precio: 169990, stock: 5, stockCritico: 3, imagen: 'https://example.org/image.png', imagenes: [] }],
+    cargando: false,
+    guardarProducto: vi.fn(), borrarProducto: vi.fn(), descontarStock: vi.fn(), recargar: vi.fn(),
+  }),
 }));
 
 describe('Pruebas en <ProductosLista />', () => {
@@ -18,16 +27,7 @@ describe('Pruebas en <ProductosLista />', () => {
     localStorage.clear();
     vi.clearAllMocks();
 
-    storageService.getProductosStorage.mockReturnValue([
-      {
-        id: 'LEG-001',
-        codigo: 'LEG-001',
-        nombre: 'Lego Millennium Falcon',
-        precio: 169990,
-        stock: 5,
-        categoria: 'Star Wars',
-      },
-    ]);
+
   });
 
   it('debe renderizar la tabla con la lista de productos', () => {

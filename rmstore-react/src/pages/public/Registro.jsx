@@ -104,7 +104,7 @@ const Registro = () => {
               <p className="text-muted small">Crea tu cuenta de cliente en RMSTORE</p>
             </div>
 
-            <form onSubmit={handleSubmit} novalidate>
+            <form onSubmit={handleSubmit} noValidate>
               <div className="row g-3">
                 <div className="col-12 col-md-6">
                   <label htmlFor="run" className="form-label fw-semibold text-secondary small">RUN (Sin puntos ni guion) *</label>

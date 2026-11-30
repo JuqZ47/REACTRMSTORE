@@ -1,28 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getProductosStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 import { useCart } from '../../context/CartContext';
 
 const DetalleProducto = () => {
   const { id } = useParams();
   const { agregarAlCarrito } = useCart();
-  const [producto, setProducto] = useState(null);
+  const { productos, cargando } = useProductos();
+  const producto = productos.find(p => (p.id || p.codigo) === id) || null;
   const [fotoActiva, setFotoActiva] = useState('');
   const [cantidad, setCantidad] = useState(1);
 
   useEffect(() => {
-    getProductosStorage().then((catalogo) => {
-      if (!catalogo) return;
-      const prodEncontrado = catalogo.find(p => String(p.id || p.codigo) === String(id));
-      if (prodEncontrado) {
-        setProducto(prodEncontrado);
-        const imgInicial = (prodEncontrado.imagenes && prodEncontrado.imagenes.length > 0)
-          ? prodEncontrado.imagenes[0]
-          : (prodEncontrado.imagen || prodEncontrado.imagenUrl || '/img/lego-default.png');
-        setFotoActiva(imgInicial);
-      }
-    });
-  }, [id]);
+    if (producto) {
+      const imgInicial = (producto.imagenes && producto.imagenes.length > 0)
+        ? producto.imagenes[0]
+        : (producto.imagen || '/img/lego-default.png');
+      setFotoActiva(imgInicial);
+    }
+  }, [producto]);
+
+  if (cargando) return <div className="container py-5 text-center">Cargando producto desde MySQL...</div>;
 
   if (!producto) {
     return (
@@ -38,11 +36,7 @@ const DetalleProducto = () => {
   const stockReal = Number(producto.stock) || 0;
   const listaFotos = (producto.imagenes && producto.imagenes.length > 0)
     ? producto.imagenes
-    : [producto.imagen || producto.imagenUrl || '/img/lego-default.png'];
-
-  const nombreCategoria = typeof producto.categoria === 'object'
-    ? producto.categoria?.nombre
-    : (producto.categoria || 'Sin Categoría');
+    : [producto.imagen || '/img/lego-default.png'];
 
   const handleDecrementar = () => setCantidad(prev => Math.max(1, prev - 1));
   const handleIncrementar = () => setCantidad(prev => (prev < stockReal ? prev + 1 : prev));
@@ -70,7 +64,7 @@ const DetalleProducto = () => {
           <div className="col-12 col-md-6">
             <div className="bg-light rounded-4 p-3 text-center mb-3 d-flex align-items-center justify-content-center" style={{ height: '350px' }}>
               <img
-                src={fotoActiva}
+                src={fotoActiva || listaFotos[0]}
                 alt={producto.nombre}
                 style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
               />
@@ -93,7 +87,7 @@ const DetalleProducto = () => {
 
           {/* Información y Compra */}
           <div className="col-12 col-md-6">
-            <span className="badge bg-danger-subtle text-danger fw-semibold mb-2">{nombreCategoria}</span>
+            <span className="badge bg-danger-subtle text-danger fw-semibold mb-2">{producto.categoria}</span>
             <h1 className="h3 fw-bold text-dark mb-2">{producto.nombre}</h1>
             <p className="text-muted small mb-3">Código: <span className="fw-semibold text-dark">{producto.id || producto.codigo}</span></p>
 

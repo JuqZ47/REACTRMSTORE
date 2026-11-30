@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { getProductosStorage, saveProductoStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 import { useAuth } from '../../context/AuthContext';
 
 const VendedorPOS = () => {
   const { sesion } = useAuth();
+  const { productos, descontarStock, recargar } = useProductos();
+  const [procesandoVenta, setProcesandoVenta] = useState(false);
 
   // Estados de productos y carrito POS
-  const [productos, setProductos] = useState([]);
   const [carritoPos, setCarritoPos] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [catFilter, setCatFilter] = useState('Todos');
@@ -25,11 +26,7 @@ const VendedorPOS = () => {
 
   // Cargar productos e inicializar turno
   useEffect(() => {
-    getProductosStorage().then((datos) => {
-      if (datos) setProductos(datos);
-    });
-
-    // Mantener la verificación de turno de caja
+    // Verificar turno de caja
     const turno = JSON.parse(localStorage.getItem('rmstore_turno_caja'));
     const userEmail = sesion?.usuario?.correo || sesion?.email || 'vendedor@duoc.cl';
     if (!turno || turno.estado !== 'ABIERTA' || turno.vendedor !== userEmail) {
@@ -147,7 +144,8 @@ const VendedorPOS = () => {
   });
 
   // Procesar Venta
-  const procesarVentaPos = () => {
+  const procesarVentaPos = async () => {
+    if (procesandoVenta) return;
     if (carritoPos.length === 0) {
       alert('Selecciona al menos un producto.');
       return;
@@ -161,18 +159,16 @@ const VendedorPOS = () => {
     const clienteInput = clienteRun.trim() || 'Cliente Mostrador';
     const userEmail = sesion?.usuario?.correo || sesion?.email || 'vendedor@duoc.cl';
 
-    // Descontar stock
-    let productosGuardados = getProductosStorage();
-    carritoPos.forEach((itemCart) => {
-      const idx = productosGuardados.findIndex((p) => (p.id || p.codigo) === itemCart.id);
-      if (idx !== -1) {
-        const actualStock = Number(productosGuardados[idx].stock) || 0;
-        productosGuardados[idx].stock = Math.max(0, actualStock - itemCart.cant);
-      }
-    });
-
-    saveProductoStorage(productosGuardados);
-    setProductos(productosGuardados);
+    // El backend bloquea filas y descuenta todo de forma atómica.
+    setProcesandoVenta(true);
+    try {
+      await descontarStock(carritoPos);
+    } catch (error) {
+      alert(error.message);
+      await recargar().catch(() => {});
+      setProcesandoVenta(false);
+      return;
+    }
 
     // Guardar venta
     let ventas = JSON.parse(localStorage.getItem('rmstore_ventas')) || [];
@@ -194,6 +190,8 @@ const VendedorPOS = () => {
 
     setUltimoTicket(nuevaVenta);
     setShowTicketModal(true);
+    setCarritoPos([]);
+    setProcesandoVenta(false);
   };
 
   // Impresión Directa del Ticket
@@ -224,8 +222,8 @@ const VendedorPOS = () => {
       </head>
       <body>
           <div class="text-center fw-bold text-uppercase">RMSTORE COLECCIONABLES</div>
-          <div class="text-center fw-bold">R.U.T.: 77.123.456-K</div>
-          <div class="text-center fw-bold mt-1 text-uppercase">BOLETA ELECTRÓNICA: ${venta.numBoleta}</div>
+          <div class="text-center fw-bold">VENTA DE DEMOSTRACIÓN - SIN VALIDEZ TRIBUTARIA</div>
+          <div class="text-center fw-bold mt-1 text-uppercase">COMPROBANTE SIMULADO: ${venta.numBoleta}</div>
           <div class="linea-punteada"></div>
           <div>FECHA: ${venta.fecha}</div>
           <div>CAJERO: ${(venta.vendedor || 'Vendedor').split('@')[0]}</div>
@@ -604,6 +602,7 @@ const VendedorPOS = () => {
                   <button
                     className="btn btn-danger btn-lg w-100 fw-bold shadow-sm py-2"
                     onClick={procesarVentaPos}
+                    disabled={procesandoVenta}
                   >
                     <i className="bi bi-check-circle-fill me-2"></i>COMPLETAR VENTA
                   </button>
@@ -710,7 +709,7 @@ const VendedorPOS = () => {
                   <div className="text-center fw-bold text-uppercase fs-6">
                     RMSTORE COLECCIONABLES
                   </div>
-                  <div className="text-center fw-bold">R.U.T.: 77.123.456-K</div>
+                  <div className="text-center fw-bold">VENTA DE DEMOSTRACIÓN - SIN VALIDEZ TRIBUTARIA</div>
                   <div className="text-center fw-bold mt-1 text-uppercase">
                     BOLETA ELECTRÓNICA: {ultimoTicket.numBoleta}
                   </div>

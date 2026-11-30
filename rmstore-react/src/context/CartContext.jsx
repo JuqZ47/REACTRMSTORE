@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getProductosStorage } from '../services/storageService';
+import { useProductos } from './ProductosContext';
 
 const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
+  const { productos } = useProductos();
   const [carrito, setCarrito] = useState(() => {
     const carritoGuardado = localStorage.getItem('rmstore_carrito');
     return carritoGuardado ? JSON.parse(carritoGuardado) : [];
@@ -28,7 +29,6 @@ export const CartProvider = ({ children }) => {
 
   // Agregar al carrito con revalidación estricta de stock y notificación global
   const agregarAlCarrito = (productoId, cantidadDeseada = 1) => {
-    const productos = getProductosStorage();
     const productoOriginal = productos.find((p) => p.id === productoId || p.codigo === productoId);
 
     if (!productoOriginal) {
@@ -85,7 +85,6 @@ export const CartProvider = ({ children }) => {
       return;
     }
 
-    const productos = getProductosStorage();
     const productoOriginal = productos.find((p) => p.id === productoId || p.codigo === productoId);
 
     if (productoOriginal && nuevaCantidad > productoOriginal.stock) {

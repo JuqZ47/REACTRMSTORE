@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { getProductosStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 
 const Checkout = () => {
   const { carrito, totalFinal, vaciarCarrito } = useCart();
   const { sesion } = useAuth();
+  const { descontarStock, recargar } = useProductos();
+  const [procesando, setProcesando] = useState(false);
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -22,7 +24,8 @@ const Checkout = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handlePagar = () => {
+  const handlePagar = async () => {
+    if (procesando) return;
     if (!form.nombre || !form.email || !form.direccion) {
       alert('Por favor completa todos los datos de envío requeridos.');
       return;
@@ -38,16 +41,15 @@ const Checkout = () => {
       return;
     }
 
-    // Validar stock antes de procesar
-    if (typeof getProductosStorage === 'function') {
-      const productosStorage = getProductosStorage() || [];
-      for (const item of carrito) {
-        const prod = productosStorage.find((p) => p.id === item.id);
-        if (prod && prod.stock < item.cant) {
-          alert(`Stock insuficiente para "${item.nombre}". Stock actual: ${prod.stock}`);
-          return;
-        }
-      }
+    // Checkout académico simulado: la reserva de stock es REAL en MySQL.
+    setProcesando(true);
+    try {
+      await descontarStock(carrito);
+    } catch (error) {
+      alert(error.message);
+      await recargar().catch(() => {});
+      setProcesando(false);
+      return;
     }
 
     const nuevaOrden = {
@@ -67,6 +69,7 @@ const Checkout = () => {
     }
 
     vaciarCarrito();
+    setProcesando(false);
     navigate('/pago-exitoso', { state: { orden: nuevaOrden } });
   };
 
@@ -86,7 +89,7 @@ const Checkout = () => {
       <div className="card p-4 shadow-sm max-w-900 mx-auto">
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h3 className="fw-bold mb-0">Carrito de compra</h3>
-          <span className="btn btn-danger fw-bold">Total a pagar: ${Math.round(totalFinal || 0).toLocaleString('es-CL')}</span>
+          <span className="btn btn-danger fw-bold">Total simulado: ${Math.round(totalFinal || 0).toLocaleString('es-CL')}</span>
         </div>
 
         <table className="table align-middle">
@@ -143,7 +146,7 @@ const Checkout = () => {
         </div>
 
         <div className="mt-4 pt-2">
-          <button className="btn btn-success btn-lg w-100 fw-bold py-3" onClick={handlePagar}>
+          <button className="btn btn-success btn-lg w-100 fw-bold py-3" onClick={handlePagar} disabled={procesando}>
             Pagar ahora ${Math.round(totalFinal || 0).toLocaleString('es-CL')}
           </button>
         </div>

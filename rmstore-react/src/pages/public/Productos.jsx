@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../../components/store/ProductCard';
-import { getProductosStorage } from '../../services/storageService';
+import { useProductos } from '../../context/ProductosContext';
 import { useCart } from '../../context/CartContext';
 
 const Productos = () => {
-  const [productos, setProductos] = useState([]);
+  const { productos, categorias: categoriasCatalogo = [] } = useProductos();
   const [searchParams, setSearchParams] = useSearchParams();
   const { agregarAlCarrito } = useCart();
 
@@ -18,11 +18,6 @@ const Productos = () => {
   const [rangoPrecio, setRangoPrecio] = useState('todos');
   const [orden, setOrden] = useState('relevancia');
 
-  useEffect(() => {
-    getProductosStorage().then((datos) => {
-      if (datos) setProductos(datos);
-    });
-  }, []);
 
   useEffect(() => {
     if (searchParams.has('categoria')) {
@@ -32,7 +27,7 @@ const Productos = () => {
     }
   }, [searchParams]);
 
-  const categorias = ['Todos', 'Star Wars', 'Technic', 'Harry Potter', 'Icons', 'Marvel', 'City'];
+  const categorias = ['Todos', ...(categoriasCatalogo.length ? categoriasCatalogo : ['Star Wars', 'Technic', 'Harry Potter', 'Icons', 'Marvel', 'City'])];
 
   const handleSeleccionarCategoria = (cat) => {
     setCategoriaSel(cat);
@@ -61,17 +56,13 @@ const Productos = () => {
     }
   };
 
-  // Lógica de Filtrado y Ordenamiento Segura
+  // Lógica de Filtrado y Ordenamiento
   let productosFiltrados = productos.filter((p) => {
     if (!p || !p.nombre || p.nombre.trim() === '') return false;
 
-    // Extrae el texto del nombre de la categoría sin importar si viene String u Objeto
-    const nombreCatObj = typeof p.categoria === 'object' ? p.categoria?.nombre : p.categoria;
-    const catProductoLimpia = String(nombreCatObj || '').toLowerCase();
-    const catSeleccionadaLimpia = String(categoriaSel || '').toLowerCase();
-
     const pasaCategoria =
-      categoriaSel === 'Todos' || catProductoLimpia === catSeleccionadaLimpia;
+      categoriaSel === 'Todos' ||
+      (p.categoria && p.categoria.toLowerCase() === categoriaSel.toLowerCase());
 
     let pasaPrecio = true;
     const precio = Number(p.precio) || 0;

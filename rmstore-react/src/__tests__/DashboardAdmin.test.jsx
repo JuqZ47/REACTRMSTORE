@@ -10,6 +10,15 @@ vi.mock('../context/AuthContext', () => ({
   })
 }));
 
+
+vi.mock('../context/ProductosContext', () => ({
+  useProductos: () => ({
+    productos: [{ id: 'LEG-001', codigo: 'LEG-001', nombre: 'Lego Millennium Falcon', categoria: 'Star Wars', precio: 169990, stock: 5, stockCritico: 3, imagen: 'https://example.org/image.png', imagenes: [] }],
+    cargando: false,
+    guardarProducto: vi.fn(), borrarProducto: vi.fn(), descontarStock: vi.fn(), recargar: vi.fn(),
+  }),
+}));
+
 describe('Pruebas en <DashboardAdmin />', () => {
   it('debe renderizar los títulos de métricas y el correo del usuario', () => {
     render(

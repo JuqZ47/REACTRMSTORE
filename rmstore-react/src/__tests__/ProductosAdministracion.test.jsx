@@ -1,0 +1,31 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import ProductoForm from '../pages/admin/ProductoForm';
+import ProductosLista from '../pages/admin/ProductosLista';
+import { setsIniciales } from '../data/mockData';
+const m=vi.hoisted(()=>({ productos:[],guardarProducto:vi.fn(),borrarProducto:vi.fn(),sesion:{rol:'ADMIN',email:'admin@duoc.cl'},cerrarSesion:vi.fn() }));
+vi.mock('../context/ProductosContext',()=>({useProductos:()=>m}));
+vi.mock('../context/AuthContext',()=>({useAuth:()=>m}));
+beforeEach(()=>{vi.resetAllMocks();m.productos=structuredClone(setsIniciales);m.guardarProducto.mockResolvedValue({});m.borrarProducto.mockResolvedValue();vi.spyOn(window,'alert').mockImplementation(()=>{});vi.spyOn(window,'confirm').mockReturnValue(true);});
+it('crea un producto con precio y stock cero, categoría y descripción controladas',async()=>{
+ render(<MemoryRouter><ProductoForm/></MemoryRouter>);
+ for(const [placeholder,value] of [['Ej: LEG-007',' leg-007 '],['Ej: Lego Technic Bugatti','Set de prueba'],['99990','0'],['10','0'],['https://...','/img/lego-default.png']]) fireEvent.change(screen.getByPlaceholderText(placeholder),{target:{value}});
+ fireEvent.change(screen.getByRole('combobox'),{target:{value:'City'}});
+ fireEvent.change(screen.getByText('Descripción',{selector:'label'}).parentElement.querySelector('textarea'),{target:{value:'Descripción de prueba'}});
+ fireEvent.change(screen.getByText('Umbral de stock crítico *',{selector:'label'}).parentElement.querySelector('input'),{target:{value:'0'}});
+ fireEvent.submit(screen.getByRole('button',{name:'GUARDAR PRODUCTO'}).closest('form'));
+ await waitFor(()=>expect(m.guardarProducto).toHaveBeenCalledWith(expect.objectContaining({id:'LEG-007',precio:0,stock:0,stockCritico:0,categoria:'City',descripcion:'Descripción de prueba'}),null));
+ expect(window.alert).toHaveBeenCalledWith('¡Producto creado en MySQL!');
+});
+it('elimina solo al confirmar y muestra errores de API; filtra categoría',async()=>{
+ render(<MemoryRouter><ProductosLista/></MemoryRouter>);
+ fireEvent.change(screen.getByRole('combobox'),{target:{value:'Technic'}});
+ expect(screen.queryByText(setsIniciales[0].nombre)).not.toBeInTheDocument();
+ const row=screen.getByText(setsIniciales[1].nombre).closest('tr');
+ window.confirm.mockReturnValueOnce(false);fireEvent.click(within(row).getByRole('button',{name:'Eliminar'}));expect(m.borrarProducto).not.toHaveBeenCalled();
+ fireEvent.click(within(row).getByRole('button',{name:'Eliminar'}));await waitFor(()=>expect(m.borrarProducto).toHaveBeenCalledWith('LEG-002'));
+ m.borrarProducto.mockRejectedValueOnce(new Error('No se pudo eliminar'));
+ fireEvent.click(within(row).getByRole('button',{name:'Eliminar'}));await waitFor(()=>expect(window.alert).toHaveBeenCalledWith('No se pudo eliminar'));
+});

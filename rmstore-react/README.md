@@ -1,16 +1,42 @@
-# React + Vite
+# RMSTORE React
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend de RMSTORE para DSY1104. React consulta Productos para el catálogo y el stock, y Catálogos para las categorías. Los dos microservicios y MySQL se inician con Compose desde el proyecto completo.
 
-Currently, two official plugins are available:
+## Desarrollo y pruebas
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Inicia RMSTORE con `bash iniciar-rmstore-mac.sh` desde la raíz de `RMSTORE-FINAL`. Para levantar React manualmente desde `rmstore-react` con los backends activos:
 
-## React Compiler
+```bash
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Vite sirve la tienda en [127.0.0.1:5174](http://127.0.0.1:5174) y redirige las rutas de Productos al puerto 8081 y las de Catálogos al 8082.
 
-## Expanding the ESLint configuration
+```bash
+npm run test -- --run --coverage
+npm run build
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+El reporte Vitest se abre en `coverage/index.html`. El umbral es 60 % por archivo productivo en cada métrica aplicable.
+
+## Vitrina pública en S3
+
+Desde `rmstore-react`, con Docker y ambos microservicios activos:
+
+```bash
+npm ci
+npm run build:vitrina
+```
+
+El comando genera `dist-vitrina/` con React y dos archivos JSON exportados desde Productos y Catálogos. El build usa las rutas del propio sitio para leerlos. Cada nueva exportación incorpora los datos actuales de MySQL. Si un servicio no responde o devuelve un listado vacío, el comando informa el error.
+
+Sube el **contenido** de `dist-vitrina/` a la raíz del bucket del sitio preservando sus carpetas. Mantén `index.html` como documento de inicio y configúralo como documento de error para abrir enlaces directos de React Router. Los objetos `api/productos` y `api/v1/categorias` requieren acceso de lectura desde el sitio y tipo de contenido `application/json`. Al terminar, abre la tienda y comprueba que ambos listados y el detalle carguen.
+
+La vitrina permite consultar una copia del catálogo. El stock en vivo, la administración y la confirmación de compras se demuestran con la versión Docker. Las sesiones y el pago conservan su simulación académica.
+
+## Build con servicios desplegados
+
+Si el equipo publica los backends, copia `.env.example` a `.env.production.local` con las bases públicas y ejecuta `npm run build`. Los microservicios deben permitir el origen del sitio mediante CORS. Las variables `VITE_*` son visibles para el navegador.
+
+Código de los dos backends. [RMSTOREBACKEND](https://github.com/JuqZ47/RMSTOREBACKEND)
