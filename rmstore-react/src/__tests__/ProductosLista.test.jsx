@@ -6,13 +6,6 @@ import ProductosLista from '../pages/admin/ProductosLista';
 import { AuthProvider } from '../context/AuthContext';
 
 
-vi.mock('../services/storageService', () => ({
-  getProductosStorage: vi.fn(),
-  deleteProductoStorage: vi.fn(),
-  getUsuariosStorage: vi.fn(() => []),
-}));
-
-
 vi.mock('../context/ProductosContext', () => ({
   useProductos: () => ({
     productos: [{ id: 'LEG-001', codigo: 'LEG-001', nombre: 'Lego Millennium Falcon', categoria: 'Star Wars', precio: 169990, stock: 5, stockCritico: 3, imagen: 'https://example.org/image.png', imagenes: [] }],

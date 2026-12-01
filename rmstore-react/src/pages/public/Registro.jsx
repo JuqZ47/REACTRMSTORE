@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { regionesYComunas } from '../../data/mockData';
-import { saveUsuarioStorage, getUsuariosStorage } from '../../services/storageService';
+import { registrarCliente } from '../../services/usuarioService';
 
 const Registro = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [formData, setFormData] = useState({
     run: '',
     nombre: '',
@@ -18,11 +19,12 @@ const Registro = () => {
   });
 
   const [errores, setErrores] = useState({});
+  const [enviando, setEnviando] = useState(false);
 
   // Validación RUN Chileno Módulo 11
   const validarRun = (runCompleto) => {
-    let valor = runCompleto.replace(/[^0-9kK]/g, "").toUpperCase();
-    if (valor.length < 8 || valor.length > 9) return false;
+    const valor = runCompleto.toUpperCase();
+    if (!/^[1-9][0-9]{5,7}[0-9K]$/.test(valor)) return false;
     const cuerpo = valor.slice(0, -1);
     let dv = valor.slice(-1);
     let suma = 0, multiplo = 2;
@@ -45,8 +47,9 @@ const Registro = () => {
     setFormData(prev => ({ ...prev, [id]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (enviando) return;
     let err = {};
 
     const runLimpio = formData.run.trim().toUpperCase();
@@ -65,16 +68,6 @@ const Registro = () => {
       return;
     }
 
-    const usuarios = getUsuariosStorage();
-    if (usuarios.some(u => u.email.toLowerCase() === formData.email.toLowerCase().trim())) {
-      setErrores({ email: "Este correo ya está registrado." });
-      return;
-    }
-    if (usuarios.some(u => u.run.toUpperCase() === runLimpio)) {
-      setErrores({ run: "Este RUN ya está registrado." });
-      return;
-    }
-
     const regionNombre = regionesYComunas[Number(formData.regionIdx)]?.region || "";
 
     const nuevoUsuario = {
@@ -82,16 +75,23 @@ const Registro = () => {
       nombre: formData.nombre.trim(),
       apellidos: formData.apellidos.trim(),
       email: formData.email.trim().toLowerCase(),
-      pass: btoa(formData.pass.trim()),
+      contrasena: formData.pass.trim(),
       region: regionNombre,
       comuna: formData.comuna,
       direccion: formData.direccion.trim(),
-      rol: "CLIENTE"
     };
 
-    saveUsuarioStorage(nuevoUsuario);
-    alert(`¡Registro exitoso! Bienvenido ${nuevoUsuario.nombre}. Redirigiendo al login...`);
-    navigate('/login');
+    setErrores({});
+    setEnviando(true);
+    try {
+      await registrarCliente(nuevoUsuario);
+      alert(`¡Registro exitoso! Bienvenido ${nuevoUsuario.nombre}. Redirigiendo al login...`);
+      navigate('/login', { state });
+    } catch (error) {
+      setErrores({ formulario: error.message });
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -171,14 +171,15 @@ const Registro = () => {
                 </div>
               </div>
 
-              <button type="submit" className="btn btn-danger w-100 py-2 fw-semibold shadow-sm mt-4">
+              {errores.formulario && <div className="alert alert-danger mt-3 mb-0" role="alert">{errores.formulario}</div>}
+              <button type="submit" className="btn btn-danger w-100 py-2 fw-semibold shadow-sm mt-4" disabled={enviando}>
                 REGISTRAR CUENTA
               </button>
             </form>
 
             <div className="text-center mt-4 pt-3 border-top">
               <span className="text-secondary small">¿Ya tienes cuenta?</span>
-              <Link to="/login" className="text-decoration-none fw-semibold text-danger small ms-1">Inicia sesión</Link>
+              <Link to="/login" state={state} className="text-decoration-none fw-semibold text-danger small ms-1">Inicia sesión</Link>
             </div>
           </div>
         </div>

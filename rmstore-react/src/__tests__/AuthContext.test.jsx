@@ -1,107 +1,55 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import * as storageService from '../services/storageService';
+import { autenticar } from '../services/usuarioService';
+import { leerSesion, SESION_INVALIDA } from '../services/storageService';
 
-// Simulación de los usuarios guardados en storageService
-vi.mock('../services/storageService', () => ({
-  getUsuariosStorage: vi.fn(),
-}));
+vi.mock('../services/usuarioService', () => ({ autenticar: vi.fn() }));
 
-// Componente auxiliar para ejecutar las pruebas
-const ComponentePruebaAuth = () => {
+function Prueba() {
   const { sesion, iniciarSesion, cerrarSesion } = useAuth();
+  return <>
+    <span>{sesion ? `${sesion.nombre} ${sesion.rol}` : 'Sin sesión'}</span>
+    <button onClick={() => iniciarSesion('vendedor@gmail.com', 'clave123')}>Ingresar</button>
+    <button onClick={cerrarSesion}>Salir</button>
+  </>;
+}
 
-  return (
-    <div>
-      <span data-testid="user-email">{sesion?.email || 'Sin sesión'}</span>
-      <span data-testid="user-nombre">{sesion?.nombre || ''}</span>
-      <span data-testid="user-rol">{sesion?.rol || ''}</span>
-
-      <button
-        onClick={() => iniciarSesion('camila@gmail.com', 'camila123')}
-      >
-        Login Exitoso
-      </button>
-
-      <button
-        onClick={() => iniciarSesion('camila@gmail.com', 'clave_erronea')}
-      >
-        Login Fallido
-      </button>
-
-      <button onClick={cerrarSesion}>Cerrar Sesión</button>
-    </div>
-  );
-};
-
-describe('Pruebas en AuthContext', () => {
-  beforeEach(() => {
-    sessionStorage.clear();
-    vi.clearAllMocks();
-
-    // Mock de usuario registrado con clave codificada en Base64 (btoa('camila123') -> 'Y2FtaWxhMTIz')
-    storageService.getUsuariosStorage.mockReturnValue([
-      {
-        run: '12345678-9',
-        nombre: 'Camila',
-        email: 'camila@gmail.com',
-        pass: btoa('camila123'),
-        rol: 'VENDEDOR',
-      },
-    ]);
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.resetAllMocks();
+  autenticar.mockResolvedValue({
+    usuario: { id: 2, run: '111111111', nombre: 'Vendedora', email: 'vendedor@gmail.com', rol: 'VENDEDOR' },
+    token: 'token-de-prueba',
+    expiraEn: new Date(Date.now() + 60_000).toISOString(),
   });
+});
 
-  it('debe iniciar sin sesión activa en sessionStorage', () => {
-    render(
-      <AuthProvider>
-        <ComponentePruebaAuth />
-      </AuthProvider>
-    );
+it('inicia sin sesión y guarda el rol y el JWT emitidos por el backend', async () => {
+  render(<AuthProvider><Prueba /></AuthProvider>);
+  expect(screen.getByText('Sin sesión')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Ingresar'));
+  expect(await screen.findByText('Vendedora VENDEDOR')).toBeInTheDocument();
+  expect(autenticar).toHaveBeenCalledWith('vendedor@gmail.com', 'clave123');
+  expect(leerSesion()).toMatchObject({ id: 2, token: 'token-de-prueba', rol: 'VENDEDOR' });
+  expect(leerSesion()).not.toHaveProperty('contrasena');
+});
 
-    expect(screen.getByTestId('user-email')).toHaveTextContent('Sin sesión');
-  });
+it('conserva el estado de visitante al fallar el login', async () => {
+  autenticar.mockRejectedValueOnce(new Error('Credenciales inválidas'));
+  render(<AuthProvider><Prueba /></AuthProvider>);
+  await act(async () => fireEvent.click(screen.getByText('Ingresar')));
+  expect(screen.getByText('Sin sesión')).toBeInTheDocument();
+  expect(leerSesion()).toBeNull();
+});
 
-  it('debe iniciar sesión correctamente con credenciales válidas', () => {
-    render(
-      <AuthProvider>
-        <ComponentePruebaAuth />
-      </AuthProvider>
-    );
-
-    const btnLogin = screen.getByText('Login Exitoso');
-    fireEvent.click(btnLogin);
-
-    expect(screen.getByTestId('user-email')).toHaveTextContent('camila@gmail.com');
-    expect(screen.getByTestId('user-nombre')).toHaveTextContent('Camila');
-    expect(screen.getByTestId('user-rol')).toHaveTextContent('VENDEDOR');
-  });
-
-  it('no debe iniciar sesión si la contraseña es incorrecta', () => {
-    render(
-      <AuthProvider>
-        <ComponentePruebaAuth />
-      </AuthProvider>
-    );
-
-    const btnLoginFallido = screen.getByText('Login Fallido');
-    fireEvent.click(btnLoginFallido);
-
-    expect(screen.getByTestId('user-email')).toHaveTextContent('Sin sesión');
-  });
-
-  it('debe borrar sessionStorage y limpiar estado al cerrar sesión', () => {
-    render(
-      <AuthProvider>
-        <ComponentePruebaAuth />
-      </AuthProvider>
-    );
-
-    fireEvent.click(screen.getByText('Login Exitoso'));
-    expect(screen.getByTestId('user-email')).toHaveTextContent('camila@gmail.com');
-
-    fireEvent.click(screen.getByText('Cerrar Sesión'));
-    expect(screen.getByTestId('user-email')).toHaveTextContent('Sin sesión');
-  });
+it.each(['cierre manual', 'sesión invalidada en la API'])('limpia la sesión por %s', async (caso) => {
+  render(<AuthProvider><Prueba /></AuthProvider>);
+  fireEvent.click(screen.getByText('Ingresar'));
+  await screen.findByText('Vendedora VENDEDOR');
+  if (caso === 'cierre manual') fireEvent.click(screen.getByText('Salir'));
+  else act(() => window.dispatchEvent(new Event(SESION_INVALIDA)));
+  expect(screen.getByText('Sin sesión')).toBeInTheDocument();
+  expect(leerSesion()).toBeNull();
 });

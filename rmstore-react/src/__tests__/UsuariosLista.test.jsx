@@ -9,16 +9,17 @@ vi.mock('../context/AuthContext', () => ({
     sesion: { email: 'admin@duoc.cl' }
   })
 }));
+vi.mock('../services/usuarioService', () => ({ listarUsuarios: vi.fn().mockResolvedValue([]) }));
 
 describe('Pruebas en <UsuariosLista />', () => {
-  it('debe renderizar el título de gestión de usuarios y el botón nuevo usuario', () => {
+  it('debe renderizar el título de gestión de usuarios y el botón nuevo usuario', async () => {
     render(
       <BrowserRouter>
         <UsuariosLista />
       </BrowserRouter>
     );
 
-    expect(screen.getByText(/Gestión de Usuarios/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Gestión de Usuarios/i)).toBeInTheDocument();
     expect(screen.getByText(/Nuevo Usuario/i)).toBeInTheDocument();
   });
 });

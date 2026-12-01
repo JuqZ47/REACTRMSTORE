@@ -1,17 +1,12 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Login from '../pages/public/Login'; 
 import { AuthProvider } from '../context/AuthContext';
-import * as storageService from '../services/storageService';
+import { autenticar } from '../services/usuarioService';
 
-// Mock de storageService
-vi.mock('../services/storageService', () => ({
-  getUsuariosStorage: vi.fn(),
-  getProductosStorage: vi.fn(() => []),
-  getCarritoStorage: vi.fn(() => []),
-}));
+vi.mock('../services/usuarioService', () => ({ autenticar: vi.fn() }));
 
 describe('Pruebas en el componente <Login />', () => {
   beforeEach(() => {
@@ -22,16 +17,11 @@ describe('Pruebas en el componente <Login />', () => {
     // Mock global para window.alert en JSDOM
     vi.spyOn(window, 'alert').mockImplementation(() => {});
 
-    // Mock del usuario Vendedor registrado (clave 'camila123' en Base64)
-    storageService.getUsuariosStorage.mockReturnValue([
-      {
-        run: '12345678-9',
-        nombre: 'Camila',
-        email: 'camila@gmail.com',
-        pass: btoa('camila123'),
-        rol: 'VENDEDOR',
-      },
-    ]);
+    autenticar.mockResolvedValue({
+      usuario: { id: 2, nombre: 'Camila', email: 'camila@gmail.com', rol: 'VENDEDOR' },
+      token: 'token-de-prueba',
+      expiraEn: new Date(Date.now() + 60_000).toISOString(),
+    });
   });
 
   it('debe permitir escribir en los campos de correo y contraseña', () => {
@@ -68,7 +58,7 @@ describe('Pruebas en el componente <Login />', () => {
     expect(screen.getByText(/por favor, completa ambos campos/i)).toBeInTheDocument();
   });
 
-  it('debe llamar al alert de bienvenida e iniciar sesión correctamente con credenciales válidas', () => {
+  it('debe llamar al alert de bienvenida e iniciar sesión correctamente con credenciales válidas', async () => {
     render(
       <BrowserRouter>
         <AuthProvider>
@@ -85,8 +75,8 @@ describe('Pruebas en el componente <Login />', () => {
     fireEvent.change(inputPass, { target: { value: 'camila123' } });
     fireEvent.click(btnIngresar);
 
-    expect(window.alert).toHaveBeenCalledWith(
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith(
       expect.stringContaining('¡Bienvenido al sistema de ventas, Camila!')
-    );
+    ));
   });
 });

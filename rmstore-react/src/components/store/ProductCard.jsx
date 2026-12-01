@@ -30,13 +30,13 @@ const ProductCard = ({ producto, onAddToCart }) => {
           >
             Ver Detalle
           </Link>
-          <button 
+          {import.meta.env.MODE !== 'vitrina' && <button
             className="btn btn-add btn-sm fw-bold shadow-sm rounded-3 py-2 text-white" 
             onClick={() => onAddToCart && onAddToCart(idProducto, 1)} 
             disabled={stockReal === 0}
           >
             <i className="bi bi-cart-plus me-1"></i> {stockReal === 0 ? 'Sin Stock' : 'Añadir al Carrito'}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

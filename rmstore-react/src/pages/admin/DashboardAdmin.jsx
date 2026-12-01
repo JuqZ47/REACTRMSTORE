@@ -1,16 +1,23 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { getUsuariosStorage } from '../../services/storageService';
+import { listarUsuarios } from '../../services/usuarioService';
 import { useProductos } from '../../context/ProductosContext';
 import { useAuth } from '../../context/AuthContext';
 
 const DashboardAdmin = () => {
   const { sesion } = useAuth();
   const { productos } = useProductos();
+  const [totalUsuarios, setTotalUsuarios] = useState(null);
+  const [errorUsuarios, setErrorUsuarios] = useState('');
+  useEffect(() => {
+    let activo = true;
+    listarUsuarios().then((lista) => { if (activo) setTotalUsuarios(lista.length); })
+      .catch((e) => { if (activo) setErrorUsuarios(e.message); });
+    return () => { activo = false; };
+  }, []);
   const stats = {
     totalProds: productos.length,
     stockCritico: productos.filter(p => Number(p.stock) <= Number(p.stockCritico ?? 3)).length,
-    totalUsers: getUsuariosStorage().length,
   };
 
   const userEmail = sesion?.usuario?.correo || sesion?.email || 'admin@duoc.cl';
@@ -58,7 +65,8 @@ const DashboardAdmin = () => {
               <div className="col-12 col-md-4">
                 <div className="card-admin bg-white p-3 p-md-4 rounded-3 shadow-sm border-start border-4 border-danger h-100">
                   <h6 className="text-muted small fw-semibold mb-2">USUARIOS REGISTRADOS</h6>
-                  <h3 className="fw-bold text-danger mb-0">{stats.totalUsers}</h3>
+                  <h3 className="fw-bold text-danger mb-0">{totalUsuarios ?? '—'}</h3>
+                  {errorUsuarios && <p className="text-danger small mb-0" role="status">{errorUsuarios}</p>}
                 </div>
               </div>
             </div>

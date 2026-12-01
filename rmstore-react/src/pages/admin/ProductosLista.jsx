@@ -9,6 +9,7 @@ const ProductosLista = () => {
   const { productos, categorias: categoriasCatalogo = [], borrarProducto } = useProductos();
   const [busqueda, setBusqueda] = useState('');
   const [catSel, setCatSel] = useState('');
+  const puedeEditar = sesion?.rol === 'ADMIN';
 
   const handleEliminar = async (id) => {
     if (!window.confirm(`¿Seguro que deseas eliminar el producto ${id}?`)) return;
@@ -87,11 +88,13 @@ const ProductosLista = () => {
                   </select>
                 </div>
               </div>
-              <div className="col-12 col-md-3 text-md-end">
-                <Link to="/admin/producto-form" className="btn btn-danger fw-semibold w-100 w-md-auto">
-                  <i className="bi bi-plus-circle me-1"></i>Nuevo Producto
-                </Link>
-              </div>
+              {puedeEditar && (
+                <div className="col-12 col-md-3 text-md-end">
+                  <Link to="/admin/producto-form" className="btn btn-danger fw-semibold w-100 w-md-auto">
+                    <i className="bi bi-plus-circle me-1"></i>Nuevo Producto
+                  </Link>
+                </div>
+              )}
             </div>
 
             {/* Tabla con scroll horizontal responsivo */}
@@ -105,13 +108,13 @@ const ProductosLista = () => {
                     <th>Categoría</th>
                     <th>Precio</th>
                     <th>Stock</th>
-                    <th className="text-end">Acciones</th>
+                    {puedeEditar && <th className="text-end">Acciones</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {filtrados.length === 0 ? (
                     <tr>
-                      <td colSpan="7" className="text-center text-muted py-4">
+                      <td colSpan={puedeEditar ? 7 : 6} className="text-center text-muted py-4">
                         <i className="bi bi-inbox fs-2 d-block mb-1"></i>
                         No se encontraron productos coincidentes.
                       </td>
@@ -154,7 +157,7 @@ const ProductosLista = () => {
                               {stock} un.
                             </span>
                           </td>
-                          <td className="text-end">
+                          {puedeEditar && <td className="text-end">
                             <div className="d-inline-flex gap-2">
                               <Link
                                 to={`/admin/producto-form?id=${encodeURIComponent(id)}`}
@@ -169,7 +172,7 @@ const ProductosLista = () => {
                                 <i className="bi bi-trash me-1"></i>Eliminar
                               </button>
                             </div>
-                          </td>
+                          </td>}
                         </tr>
                       );
                     })

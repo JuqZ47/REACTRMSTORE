@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
 
 const Carrito = () => {
   const {
@@ -15,12 +14,10 @@ const Carrito = () => {
     descuentoActivo
   } = useCart();
 
-  const { sesion } = useAuth();
   const navigate = useNavigate();
 
   const [inputCupon, setInputCupon] = useState('');
   const [msgCupon, setMsgCupon] = useState({ texto: '', esExito: false });
-  const [mostrarModalAuth, setMostrarModalAuth] = useState(false);
 
   const handleAplicarCupon = () => {
     if (!inputCupon.trim()) return;
@@ -28,27 +25,6 @@ const Carrito = () => {
     setMsgCupon({ texto: res.mensaje, esExito: res.exito });
   };
 
-  const handleIniciarPago = () => {
-    if (carrito.length === 0) return;
-
-    if (sesion) {
-      // Si el usuario ya está autenticado, va directo a Checkout
-      navigate('/checkout');
-    } else {
-      // Si no ha iniciado sesión, abrimos el modal de opción
-      setMostrarModalAuth(true);
-    }
-  };
-
-  const handleContinuarInvitado = () => {
-    setMostrarModalAuth(false);
-    navigate('/checkout');
-  };
-
-  const handleIrALogin = () => {
-    setMostrarModalAuth(false);
-    navigate('/login');
-  };
 
   return (
     <main className="container my-4 my-md-5">
@@ -184,7 +160,7 @@ const Carrito = () => {
 
               <button 
                 className="btn btn-success btn-lg w-100 fw-bold shadow-sm py-2 rounded-3" 
-                onClick={handleIniciarPago}
+                onClick={() => navigate('/checkout')}
               >
                 <i className="bi bi-credit-card-fill me-2"></i>PAGAR AHORA
               </button>
@@ -193,46 +169,6 @@ const Carrito = () => {
         </div>
       )}
 
-      {/* MODAL: CONTINUAR COMO INVITADO O INICIAR SESIÓN */}
-      {mostrarModalAuth && (
-        <div 
-          className="modal fade show d-block" 
-          tabIndex="-1" 
-          style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
-        >
-          <div className="modal-dialog modal-dialog-centered">
-            <div className="modal-content rounded-4 border-0 shadow">
-              <div className="modal-header border-0 pb-0">
-                <h5 className="modal-title fw-bold">¿Cómo deseas continuar?</h5>
-                <button 
-                  type="button" 
-                  className="btn-close" 
-                  onClick={() => setMostrarModalAuth(false)}
-                ></button>
-              </div>
-              <div className="modal-body text-center py-4">
-                <p className="text-muted mb-4">
-                  Inicia sesión para usar tus datos guardados o continúa directamente como invitado para completar tu pedido.
-                </p>
-                <div className="d-grid gap-3">
-                  <button 
-                    className="btn btn-danger btn-lg fw-bold rounded-3" 
-                    onClick={handleIrALogin}
-                  >
-                    <i className="bi bi-person-fill me-2"></i>Iniciar Sesión
-                  </button>
-                  <button 
-                    className="btn btn-outline-secondary btn-lg fw-bold rounded-3" 
-                    onClick={handleContinuarInvitado}
-                  >
-                    <i className="bi bi-bag-check-fill me-2"></i>Continuar como Invitado
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 };

@@ -6,15 +6,6 @@ import VendedorPOS from '../pages/admin/VendedorPOS';
 import { AuthProvider } from '../context/AuthContext';
 
 
-// Mock de storageService
-vi.mock('../services/storageService', () => ({
-  getProductosStorage: vi.fn(),
-  getUsuariosStorage: vi.fn(() => []),
-  saveVentaStorage: vi.fn(),
-  getCarritoStorage: vi.fn(() => []),
-}));
-
-
 vi.mock('../context/ProductosContext', () => ({
   useProductos: () => ({
     productos: [{ id: 'LEG-001', codigo: 'LEG-001', nombre: 'Lego Hogwarts Castle', categoria: 'Harry Potter', precio: 399990, stock: 5, stockCritico: 3, imagen: 'https://example.org/image.png', imagenes: [] }],

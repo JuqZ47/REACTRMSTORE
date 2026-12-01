@@ -1,45 +1,40 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getUsuariosStorage } from '../services/storageService';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { autenticar } from '../services/usuarioService';
+import { eliminarSesion, guardarSesion, leerSesion, SESION_INVALIDA } from '../services/storageService';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [sesion, setSesion] = useState(() => {
-    const sesionGuardada = sessionStorage.getItem("rmstore_sesion_activa");
-    return sesionGuardada ? JSON.parse(sesionGuardada) : null;
-  });
+  const [sesion, setSesion] = useState(leerSesion);
 
-  const iniciarSesion = (email, plainPass) => {
-    const usuarios = getUsuariosStorage();
-    const passCodificada = btoa(plainPass.trim());
-
-    const usuario = usuarios.find(u => 
-      u.email.toLowerCase().trim() === email.toLowerCase().trim() && 
-      u.pass === passCodificada
-    );
-
-    if (!usuario) {
-      return { exito: false, mensaje: "Correo o contraseña incorrectos." };
+  const iniciarSesion = async (email, contrasena) => {
+    try {
+      const { usuario, token, expiraEn } = await autenticar(email, contrasena);
+      const { id, run, nombre, email: correo, rol } = usuario;
+      const datosSesion = { id, run, nombre, email: correo, rol, token, expiraEn };
+      guardarSesion(datosSesion);
+      setSesion(datosSesion);
+      return { exito: true, rol, nombre };
+    } catch (error) {
+      return { exito: false, mensaje: error.message };
     }
-
-    const rolFinal = (usuario.rol || "CLIENTE").toUpperCase();
-    const datosSesion = {
-      run: usuario.run,
-      nombre: usuario.nombre,
-      email: usuario.email,
-      rol: rolFinal
-    };
-
-    sessionStorage.setItem("rmstore_sesion_activa", JSON.stringify(datosSesion));
-    setSesion(datosSesion);
-
-    return { exito: true, rol: rolFinal, nombre: usuario.nombre };
   };
 
-  const cerrarSesion = () => {
-    sessionStorage.removeItem("rmstore_sesion_activa");
+  const cerrarSesion = useCallback(() => {
+    eliminarSesion();
     setSesion(null);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!sesion) return;
+    const tiempoRestante = Date.parse(sesion.expiraEn) - Date.now();
+    const expiracion = setTimeout(cerrarSesion, tiempoRestante);
+    window.addEventListener(SESION_INVALIDA, cerrarSesion);
+    return () => {
+      clearTimeout(expiracion);
+      window.removeEventListener(SESION_INVALIDA, cerrarSesion);
+    };
+  }, [sesion, cerrarSesion]);
 
   return (
     <AuthContext.Provider value={{ sesion, iniciarSesion, cerrarSesion }}>

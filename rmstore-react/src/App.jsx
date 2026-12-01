@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Routes, Route } from 'react-router-dom';
 
 // Proveedores de Contexto
 import { AuthProvider } from './context/AuthContext';
@@ -34,6 +34,7 @@ import UsuarioForm from './pages/admin/UsuarioForm';
 import VendedorPOS from './pages/admin/VendedorPOS';
 
 function App() {
+  const vitrina = import.meta.env.MODE === 'vitrina';
   return (
     <AuthProvider>
       <ProductosProvider>
@@ -46,19 +47,28 @@ function App() {
               <Route path="productos" element={<Productos />} />
               <Route path="/categorias" element={<Productos />} />
               <Route path="detalle-producto/:id" element={<DetalleProducto />} />
-              <Route path="carrito" element={<Carrito />} />
-              <Route path="login" element={<Login />} />
-              <Route path="registro" element={<Registro />} />
+              {!vitrina && (
+                <>
+                  <Route path="carrito" element={<Carrito />} />
+                  <Route path="login" element={<Login />} />
+                  <Route path="registro" element={<Registro />} />
+                  <Route path="checkout" element={
+                    <ProtectedRoute estadoLogin={{ continuarCompra: true }}>
+                      <Checkout />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="pago-exitoso" element={<PagoExitoso />} />
+                  <Route path="pago-error" element={<PagoError />} />
+                </>
+              )}
               <Route path="/nosotros" element={<Nosotros />} />
               <Route path="/blogs" element={<Blogs />} />
               <Route path="/blogs/:id" element={<DetalleBlog />} />
               <Route path="/contacto" element={<Contacto />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/pago-exitoso" element={<PagoExitoso />} />
-              <Route path="/pago-error" element={<PagoError />} />
             </Route>
 
             {/* Rutas Protegidas de Administración (ADMIN) */}
+            {!vitrina && <>
             <Route path="/admin" element={
               <ProtectedRoute rolesPermitidos={['ADMIN']}>
                 <DashboardAdmin />
@@ -82,7 +92,7 @@ function App() {
               </ProtectedRoute>
             } />
             <Route path="/admin/producto-form" element={
-              <ProtectedRoute rolesPermitidos={['ADMIN', 'VENDEDOR']}>
+              <ProtectedRoute rolesPermitidos={['ADMIN']}>
                 <ProductoForm />
               </ProtectedRoute>
             } />
@@ -91,9 +101,10 @@ function App() {
                 <VendedorPOS />
               </ProtectedRoute>
             } />
+            </>}
 
             {/* Fallback para rutas no encontradas */}
-            <Route path="*" element={<PublicLayout />} />
+            <Route path="*" element={vitrina ? <Navigate to="/productos" replace /> : <PublicLayout />} />
           </Routes>
         </Router>
       </CartProvider>

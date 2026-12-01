@@ -91,42 +91,6 @@ export const setsIniciales = [
   }
 ];
 
-export const usuariosIniciales = [
-  {
-    run: "11111111K",
-    nombre: "Julián",
-    apellidos: "Romero",
-    email: "admin@duoc.cl",
-    pass: btoa("admin123"),
-    region: "Región Metropolitana de Santiago",
-    comuna: "Santiago",
-    direccion: "Av. España 123",
-    rol: "ADMIN"
-  },
-  {
-    run: "184561239",
-    nombre: "Camila",
-    apellidos: "Silva",
-    email: "camila@gmail.com",
-    pass: btoa("camila123"),
-    region: "Región de Valparaíso",
-    comuna: "Viña del Mar",
-    direccion: "Calle Libertad 456",
-    rol: "VENDEDOR"
-  },
-  {
-    run: "201237895",
-    nombre: "Pedro",
-    apellidos: "Soto",
-    email: "pedro.soto@gmail.com",
-    pass: btoa("cliente123"),
-    region: "Región del Biobío",
-    comuna: "Concepción",
-    direccion: "Los Carrera 789",
-    rol: "CLIENTE"
-  }
-];
-
 export const regionesYComunas = [
   {
     region: "Región de Valparaíso",

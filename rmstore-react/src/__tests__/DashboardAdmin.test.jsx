@@ -1,8 +1,13 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import DashboardAdmin from '../pages/admin/DashboardAdmin';
+import { listarUsuarios } from '../services/usuarioService';
+
+vi.mock('../services/usuarioService', () => ({
+  listarUsuarios: vi.fn().mockResolvedValue([{ id: 1 }, { id: 2 }]),
+}));
 
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({
@@ -20,7 +25,7 @@ vi.mock('../context/ProductosContext', () => ({
 }));
 
 describe('Pruebas en <DashboardAdmin />', () => {
-  it('debe renderizar los títulos de métricas y el correo del usuario', () => {
+  it('debe renderizar las métricas, el total de cuentas del backend y el correo', async () => {
     render(
       <BrowserRouter>
         <DashboardAdmin />
@@ -31,5 +36,12 @@ describe('Pruebas en <DashboardAdmin />', () => {
     expect(screen.getByText(/STOCK CRÍTICO/i)).toBeInTheDocument();
     expect(screen.getByText(/USUARIOS REGISTRADOS/i)).toBeInTheDocument();
     expect(screen.getByText(/admin@duoc.cl/i)).toBeInTheDocument();
+    expect(await screen.findByText('2')).toBeInTheDocument();
+  });
+
+  it('explica si el total de cuentas no está disponible', async () => {
+    listarUsuarios.mockRejectedValueOnce(new Error('Sesión expirada'));
+    render(<BrowserRouter><DashboardAdmin /></BrowserRouter>);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Sesión expirada'));
   });
 });

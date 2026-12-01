@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AdminSidebar from '../../components/admin/AdminSidebar';
-import { getUsuariosStorage, deleteUsuarioStorage } from '../../services/storageService';
+import { eliminarUsuario, listarUsuarios } from '../../services/usuarioService';
 import { useAuth } from '../../context/AuthContext';
 
 const UsuariosLista = () => {
@@ -9,24 +9,29 @@ const UsuariosLista = () => {
   const [usuarios, setUsuarios] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [rolSel, setRolSel] = useState('');
-
-  const cargarUsuarios = () => {
-    setUsuarios(getUsuariosStorage());
-  };
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    cargarUsuarios();
+    let activo = true;
+    listarUsuarios().then((lista) => { if (activo) setUsuarios(lista); })
+      .catch((e) => { if (activo) setError(e.message); });
+    return () => { activo = false; };
   }, []);
 
-  const handleEliminar = (identificador) => {
-    if (sesion && (sesion.run === identificador || sesion.email === identificador)) {
+  const handleEliminar = async (usuario) => {
+    if (sesion?.id === usuario.id) {
       alert("Operación denegada: No puedes eliminar la cuenta con la que has iniciado sesión.");
       return;
     }
 
-    if (window.confirm(`¿Estás seguro de que deseas eliminar este usuario (${identificador})?`)) {
-      const actualizados = deleteUsuarioStorage(identificador);
-      setUsuarios(actualizados);
+    if (window.confirm(`¿Estás seguro de que deseas eliminar este usuario (${usuario.email})?`)) {
+      try {
+        await eliminarUsuario(usuario.id);
+        setUsuarios((lista) => lista.filter((item) => item.id !== usuario.id));
+        setError('');
+      } catch (e) {
+        setError(e.message);
+      }
     }
   };
 
@@ -116,6 +121,7 @@ const UsuariosLista = () => {
               </div>
             </div>
 
+            {error && <div className="alert alert-danger" role="alert">{error}</div>}
             {/* Tabla con scroll horizontal en móviles */}
             <div className="table-responsive">
               <table className="table table-hover align-middle mb-0">
@@ -141,7 +147,6 @@ const UsuariosLista = () => {
                     filtrados.map((u) => {
                       const rol = (u.rol || "CLIENTE").toUpperCase();
                       const run = u.run || "S/R";
-                      const identificador = u.run || u.email;
 
                       let badgeHTML = <span className="badge bg-secondary">Cliente</span>;
                       if (rol === "ADMIN" || rol === "ADMINISTRADOR") {
@@ -151,7 +156,7 @@ const UsuariosLista = () => {
                       }
 
                       return (
-                        <tr key={identificador}>
+                        <tr key={u.id}>
                           <td>
                             <strong>{run}</strong>
                           </td>
@@ -162,14 +167,14 @@ const UsuariosLista = () => {
                           <td className="text-end">
                             <div className="d-inline-flex gap-2">
                               <Link
-                                to={`/admin/usuario-form?run=${encodeURIComponent(run)}`}
+                                to={`/admin/usuario-form?id=${encodeURIComponent(u.id)}`}
                                 className="btn btn-sm btn-outline-dark"
                               >
                                 <i className="bi bi-pencil me-1"></i>Editar
                               </Link>
                               <button
                                 className="btn btn-sm btn-outline-danger"
-                                onClick={() => handleEliminar(identificador)}
+                                onClick={() => handleEliminar(u)}
                               >
                                 <i className="bi bi-trash me-1"></i>Eliminar
                               </button>

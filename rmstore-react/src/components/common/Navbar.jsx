@@ -169,7 +169,7 @@ const Navbar = () => {
           </ul>
 
           {/* OPCIONES DE SESIÓN Y CARRITO */}
-          <div className="d-flex align-items-center gap-3 my-2 my-lg-0 flex-wrap">
+          {import.meta.env.MODE !== 'vitrina' && <div className="d-flex align-items-center gap-3 my-2 my-lg-0 flex-wrap">
             {sesion ? (
               <>
                 {(rolUsuario === 'VENDEDOR' || rolUsuario === 'ADMIN' || rolUsuario === 'ADMINISTRADOR') && (
@@ -235,7 +235,7 @@ const Navbar = () => {
                 {cartCount}
               </span>
             </Link>
-          </div>
+          </div>}
         </div>
       </div>
     </nav>

@@ -2,12 +2,12 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-const ProtectedRoute = ({ children, rolesPermitidos = [] }) => {
+const ProtectedRoute = ({ children, rolesPermitidos = [], estadoLogin }) => {
   const { sesion } = useAuth();
 
   // Si no hay sesión iniciada, redirigir al Login
   if (!sesion) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={estadoLogin} replace />;
   }
 
   const rolUsuario = (sesion.rol || '').toUpperCase();

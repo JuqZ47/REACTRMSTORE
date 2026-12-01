@@ -2,14 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 import { regionesYComunas } from '../../data/mockData';
-import { getUsuariosStorage, saveUsuarioStorage } from '../../services/storageService';
+import { actualizarUsuario, crearUsuario, obtenerUsuario } from '../../services/usuarioService';
 import { useAuth } from '../../context/AuthContext';
 
 const UsuarioForm = () => {
-  const { sesion } = useAuth();
+  const { sesion, cerrarSesion } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const editRun = searchParams.get('run');
+  const editId = searchParams.get('id');
+  const editaCuentaPropia = editId !== null && editId === String(sesion?.id);
+  const [usuarioCargado, setUsuarioCargado] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
 
   const [formData, setFormData] = useState({
     run: '',
@@ -21,84 +25,67 @@ const UsuarioForm = () => {
     comuna: '',
     direccion: '',
     pass: '',
-    pass2: ''
   });
 
   useEffect(() => {
-    if (editRun) {
-      const usuarios = getUsuariosStorage();
-      const u = usuarios.find(
-        (usr) =>
-          (usr.run && usr.run.toUpperCase() === editRun.toUpperCase()) ||
-          (usr.email && usr.email.toLowerCase() === editRun.toLowerCase())
-      );
-      if (u) {
-        const rIdx = regionesYComunas.findIndex((reg) => reg.region === u.region);
-        setFormData({
-          run: u.run || '',
-          rol: u.rol || 'CLIENTE',
-          nombre: u.nombre || '',
-          apellidos: u.apellidos || '',
-          email: u.email || '',
-          regionIdx: rIdx !== -1 ? rIdx : '',
-          comuna: u.comuna || '',
-          direccion: u.direccion || '',
-          pass: '',
-          pass2: ''
-        });
-      }
-    }
-  }, [editRun]);
+    if (!editId) return;
+    let activo = true;
+    obtenerUsuario(editId).then((usuario) => {
+      if (!activo) return;
+      const region = regionesYComunas.findIndex((reg) => reg.region === usuario.region);
+      setFormData({
+        run: usuario.run || '',
+        rol: usuario.rol,
+        nombre: usuario.nombre,
+        apellidos: usuario.apellidos,
+        email: usuario.email,
+        regionIdx: region !== -1 ? region : '',
+        comuna: usuario.comuna,
+        direccion: usuario.direccion,
+        pass: '',
+      });
+      setUsuarioCargado(editId);
+      setError('');
+    }).catch((e) => { if (activo) setError(e.message); });
+    return () => { activo = false; };
+  }, [editId]);
 
-  const handleSubmit = (e) => {
+  const puedeGuardar = !enviando && (!editId || usuarioCargado === editId);
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!puedeGuardar) return;
     if (!formData.nombre || !formData.apellidos || !formData.email || !formData.rol) {
       alert('Por favor completa los campos obligatorios.');
       return;
     }
 
-    const usuarios = getUsuariosStorage();
-    const regionTexto =
-      formData.regionIdx !== '' ? regionesYComunas[Number(formData.regionIdx)]?.region : '';
-
-    if (editRun) {
-      const idx = usuarios.findIndex(
-        (u) =>
-          (u.run && u.run.toUpperCase() === editRun.toUpperCase()) ||
-          (u.email && u.email.toLowerCase() === editRun.toLowerCase())
-      );
-      if (idx !== -1) {
-        usuarios[idx].nombre = formData.nombre.trim();
-        usuarios[idx].apellidos = formData.apellidos.trim();
-        usuarios[idx].email = formData.email.trim().toLowerCase();
-        usuarios[idx].rol = formData.rol.toUpperCase();
-        usuarios[idx].region = regionTexto;
-        usuarios[idx].comuna = formData.comuna;
-        usuarios[idx].direccion = formData.direccion.trim();
-
-        if (formData.pass.trim().length >= 4) {
-          usuarios[idx].pass = btoa(formData.pass.trim());
-        }
-
-        localStorage.setItem('rmstore_usuarios', JSON.stringify(usuarios));
+    const datos = {
+      run: formData.run.trim().toUpperCase(),
+      nombre: formData.nombre.trim(),
+      apellidos: formData.apellidos.trim(),
+      email: formData.email.trim().toLowerCase(),
+      rol: formData.rol,
+      region: formData.regionIdx === '' ? '' : regionesYComunas[Number(formData.regionIdx)].region,
+      comuna: formData.comuna,
+      direccion: formData.direccion.trim(),
+      contrasena: formData.pass.trim(),
+    };
+    setError('');
+    setEnviando(true);
+    try {
+      if (editId) {
+        await actualizarUsuario(editId, datos);
         alert('¡Usuario actualizado exitosamente!');
-        navigate('/admin/usuarios');
+      } else {
+        await crearUsuario(datos);
+        alert('¡Usuario registrado exitosamente!');
       }
-    } else {
-      const nuevo = {
-        run: formData.run.trim().toUpperCase(),
-        nombre: formData.nombre.trim(),
-        apellidos: formData.apellidos.trim(),
-        email: formData.email.trim().toLowerCase(),
-        rol: formData.rol.toUpperCase(),
-        region: regionTexto,
-        comuna: formData.comuna,
-        direccion: formData.direccion.trim(),
-        pass: btoa(formData.pass.trim())
-      };
-      saveUsuarioStorage(nuevo);
-      alert('¡Usuario registrado exitosamente!');
-      navigate('/admin/usuarios');
+      if (editaCuentaPropia) cerrarSesion();
+      navigate(editaCuentaPropia ? '/login' : '/admin/usuarios');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -119,7 +106,7 @@ const UsuarioForm = () => {
             <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
               <h2 className="h5 h4-md fw-bold mb-0 text-dark">
                 <i className="bi bi-person-plus text-danger me-2"></i>
-                {editRun ? 'Editar Usuario' : 'Nuevo Usuario'}
+                {editId ? 'Editar Usuario' : 'Nuevo Usuario'}
               </h2>
               <div className="d-flex align-items-center gap-2 ms-auto ms-sm-0">
                 <span className="badge bg-light text-dark border px-3 py-2 fw-semibold fs-6 shadow-sm">
@@ -141,7 +128,7 @@ const UsuarioForm = () => {
                     className="form-control"
                     value={formData.run}
                     onChange={(e) => setFormData({ ...formData, run: e.target.value })}
-                    disabled={!!editRun}
+                    disabled={!!editId}
                     required
                   />
                 </div>
@@ -151,6 +138,7 @@ const UsuarioForm = () => {
                     className="form-select"
                     value={formData.rol}
                     onChange={(e) => setFormData({ ...formData, rol: e.target.value })}
+                    disabled={editaCuentaPropia}
                     required
                   >
                     <option value="">-- Seleccionar Rol --</option>
@@ -245,20 +233,23 @@ const UsuarioForm = () => {
               <div className="row g-3 mb-4">
                 <div className="col-12 col-md-6">
                   <label className="form-label fw-semibold">
-                    {editRun ? 'Nueva Contraseña (opcional)' : 'Contraseña *'}
+                    {editId ? 'Nueva Contraseña (opcional)' : 'Contraseña *'}
                   </label>
                   <input
                     type="password"
                     className="form-control"
                     value={formData.pass}
                     onChange={(e) => setFormData({ ...formData, pass: e.target.value })}
+                    required={!editId}
+                    maxLength={72}
                     placeholder="••••••••"
                   />
                 </div>
               </div>
 
+              {error && <div className="alert alert-danger" role="alert">{error}</div>}
               <div className="d-flex flex-column flex-sm-row gap-2 pt-2">
-                <button type="submit" className="btn btn-danger fw-bold flex-grow-1 py-2">
+                <button type="submit" className="btn btn-danger fw-bold flex-grow-1 py-2" disabled={!puedeGuardar}>
                   GUARDAR USUARIO
                 </button>
                 <Link to="/admin/usuarios" className="btn btn-outline-secondary fw-semibold py-2">

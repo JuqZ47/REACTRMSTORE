@@ -97,6 +97,7 @@ const DetalleProducto = () => {
               {producto.descripcion || "Set coleccionable de alta calidad."}
             </p>
 
+            {import.meta.env.MODE !== 'vitrina' && <>
             <div className="d-flex align-items-center gap-3 mb-4">
               <span className="fw-semibold small text-secondary">Cantidad:</span>
               <div className="btn-group btn-group-sm" role="group">
@@ -115,6 +116,7 @@ const DetalleProducto = () => {
               <i className="bi bi-cart-plus me-2"></i>
               {stockReal === 0 ? 'AGOTADO' : 'AÑADIR AL CARRITO'}
             </button>
+            </>}
           </div>
         </div>
       </div>

@@ -1,33 +1,20 @@
-import { usuariosIniciales } from '../data/mockData';
+const CLAVE_SESION = 'rmstore_sesion_activa';
 
-// Usuarios académicos simulados: NO implementan autenticación de servidor.
-// --- USUARIOS ---
-export const getUsuariosStorage = () => {
-  const users = localStorage.getItem("rmstore_usuarios");
-  if (!users) {
-    localStorage.setItem("rmstore_usuarios", JSON.stringify(usuariosIniciales));
-    return usuariosIniciales;
+export const SESION_INVALIDA = 'rmstore:sesion-invalida';
+
+export function leerSesion() {
+  try {
+    const datos = JSON.parse(sessionStorage.getItem(CLAVE_SESION));
+    return datos?.token && Date.parse(datos.expiraEn) > Date.now() ? datos : null;
+  } catch {
+    return null;
   }
-  return JSON.parse(users);
-};
+}
 
-export const saveUsuarioStorage = (usuario) => {
-  const usuarios = getUsuariosStorage();
-  const index = usuarios.findIndex(u => u.run.toUpperCase() === usuario.run.toUpperCase());
+export function guardarSesion(sesion) {
+  sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion));
+}
 
-  if (index !== -1) {
-    usuarios[index] = { ...usuarios[index], ...usuario };
-  } else {
-    usuarios.push(usuario);
-  }
-
-  localStorage.setItem("rmstore_usuarios", JSON.stringify(usuarios));
-  return usuarios;
-};
-
-export const deleteUsuarioStorage = (identificador) => {
-  const usuarios = getUsuariosStorage().filter(u => u.run !== identificador && u.email !== identificador);
-  localStorage.setItem("rmstore_usuarios", JSON.stringify(usuarios));
-  return usuarios;
-};
-
+export function eliminarSesion() {
+  sessionStorage.removeItem(CLAVE_SESION);
+}
